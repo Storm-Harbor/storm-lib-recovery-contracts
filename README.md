@@ -36,6 +36,35 @@ The public error exposes stable code, category, module, localization key and a s
 
 `DecodeYAML` accepts one document up to 64 KiB and depth 32. It rejects unknown/duplicate/case-mismatched fields, anchors, aliases, custom tags, multiple documents and scalar coercion. Secret values and vault paths have no accepted field. Successful `Validate` checks a Go value; use `DecodeYAML` at an untrusted YAML boundary to enforce the parser restrictions too.
 
+### Versioned semantic digests (candidate)
+
+The additive `DigestConfiguration(configuration, expectedScope)` API validates
+the Go value and returns version/schema/kind/algorithm metadata with a SHA-256
+digest of a fixed semantic projection. See the [normalization contract and
+golden vectors](docs/configuration-normalization-v1alpha1.md).
+
+```go
+digest, err := recovery.DigestConfiguration(configuration, trustedScope)
+if err != nil {
+    return err
+}
+_ = digest // Correlation metadata; never approval or execution authority.
+```
+
+Formatting, comments and mapping order do not affect a strictly decoded
+configuration's digest. Secret references are an unordered set, sorted on a
+private copy; nil/empty sets and omitted/zero restore expiry are equivalent.
+Included values, case and scopes remain significant. No secret values or
+provider bindings are resolved and no canonical document is returned. A digest
+is still linkable/guessable metadata, so its disclosure needs project policy.
+The CLI's existing raw `inputSHA256` has different semantics.
+
+This candidate is tracked in [issue #6](https://github.com/Storm-Harbor/storm-lib-recovery-contracts/issues/6).
+It is **not part of released v0.1.0-alpha.1**. CLI/other consumers wait for
+manual integration/promotion, an immutable producer release and independent
+module verification. Existing public schema and configuration validation rules
+remain unchanged; no recovery capability is added.
+
 ### Security and lifecycle boundaries
 
 Scopes must match the caller's independently established scope, including source and secret references. This check cannot authenticate the caller, detect revoked membership or protect the caller that supplies a forged trusted scope. Such enforcement belongs to future authenticated adapters.
@@ -50,4 +79,11 @@ The validator rejects equal source/target aliases. Different aliases may still r
 
 Run `make check` with the pinned Go toolchain. It checks formatting, vet, a single combined race/statement-coverage suite, build and module checksums. Coverage threshold is 97% of statements; Go's native profile also reports function statement coverage. It does not measure branch or line coverage independently. JSON Schema conformance is tested with a test-only dependency; no live infrastructure is needed.
 
-The initial implementation is a candidate tracked in [issue #1](https://github.com/Storm-Harbor/storm-lib-recovery-contracts/issues/1). Consumers wait for the user's manual PR merge and an immutable release before importing it. An alpha schema may change incompatibly only through an explicitly versioned API/migration; do not silently replace the legacy simulation contract. No release version is claimed by this README.
+The initial configuration producer was released as immutable
+[`v0.1.0-alpha.1`](https://github.com/Storm-Harbor/storm-lib-recovery-contracts/releases/tag/v0.1.0-alpha.1)
+under [issue #1](https://github.com/Storm-Harbor/storm-lib-recovery-contracts/issues/1).
+The additive digest producer is a separate candidate under issue #6; it is not in
+that released version. Consumers wait for manual source integration/promotion
+and immutable publication before importing a new producer. An alpha schema may
+change incompatibly only through an explicitly versioned API/migration; preserve
+the existing tag and the separate legacy simulation contract.
